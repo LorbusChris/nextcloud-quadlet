@@ -5,7 +5,9 @@ Wants=nextcloud-db.service
 
 [Service]
 Type=oneshot
-ExecStart=%h/storage/nextcloud/bin/backup.sh
+Environment=NC_DIR={{ nc_storage_dir }}
+Environment=BACKUP_DIR={{ nc_storage_dir }}/backup
+ExecStart={{ nc_storage_dir }}/bin/backup.sh
 # Type=oneshot disables the start timeout by default; the dump takes seconds,
 # so anything approaching this is a hang.
 TimeoutStartSec=1800

@@ -25,12 +25,18 @@ all:
     nc_default_phone_region: "DE"
     nc_default_locale: "de_DE"
     nc_default_timezone: "Europe/Berlin"
+    #nc_storage_dir: "/var/mnt/storage/nextcloud"
     ansible_become_password: "MYSUDOPW"
 
 ```
 
+All data and configuration live under `nc_storage_dir`, which defaults to
+`~/storage/nextcloud`. It must be an absolute path the user can write to; the
+playbook creates it. The files under `.config/` are templates that the playbook
+renders with this path.
+
 Note: The Ansible Playbook expects the TLS certs for use with Nextcloud's Envoy proxy to already
-be present at `~/storage/nextcloud/certs/certificate.{key,pem}` on the target machine.
+be present at `<nc_storage_dir>/certs/certificate.{key,pem}` on the target machine.
 
 Run the playbook with `ansible-playbook playbook.yml`.
 
@@ -66,11 +72,11 @@ the server container is starting on a new image.
 
 `nextcloud-backup.service` (`bin/backup.sh`) dumps the database with
 `mariadb-dump --single-transaction`, copies `config.php` and `version.php`, and
-writes both to `~/storage/nextcloud/backup/<timestamp>/`. It keeps the newest
+writes both to `<nc_storage_dir>/backup/<timestamp>/`. It keeps the newest
 10 (`KEEP`). It runs nightly at 04:30 (`nextcloud-backup.timer`) and before
 every automatic update.
 
-Back up `~/storage/nextcloud` off the host, `backup/` included. Back up the
+Back up `nc_storage_dir` off the host, `backup/` included. Back up the
 podman secrets too (`~/.local/share/containers/storage/secrets`): they hold the
 database passwords, and a fresh deployment would generate new ones that the
 existing database rejects.
@@ -78,6 +84,6 @@ existing database rejects.
 To restore a dump into the running database:
 
 ```bash
-gunzip -c ~/storage/nextcloud/backup/<timestamp>/nextcloud-db.sql.gz \
+gunzip -c <nc_storage_dir>/backup/<timestamp>/nextcloud-db.sql.gz \
   | podman exec -i nextcloud-db sh -c 'exec mariadb --user=root --password="$MYSQL_ROOT_PASSWORD" nextcloud'
 ```

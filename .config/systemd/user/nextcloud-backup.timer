@@ -2,7 +2,7 @@
 Description=Nightly Nextcloud database backup
 
 [Timer]
-# Ahead of a host-level file backup that picks up ~/storage/nextcloud/backup.
+# Ahead of a host-level file backup that picks up the backup directory.
 OnCalendar=*-*-* 04:30
 Persistent=true
 
