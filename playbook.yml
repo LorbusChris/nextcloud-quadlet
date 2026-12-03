@@ -132,3 +132,10 @@
       scope: user
       state: started
       enabled: true
+
+  - name: Start the Nextcloud backup timer
+    ansible.builtin.systemd:
+      name: nextcloud-backup.timer
+      scope: user
+      state: started
+      enabled: true
