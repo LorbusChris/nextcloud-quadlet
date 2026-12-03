@@ -6,11 +6,12 @@ ContainerName=nextcloud-db
 Image=docker.io/mariadb:11.8
 AutoUpdate=registry
 # slave-connections-needed-for-purge=0 is required for binlog expiry to work at
-# all on a standalone server. MariaDB 11.4 defaults it to 1, which holds every
-# binlog until a replica has consumed it; with no replica that never happens, so
-# binlog_expire_logs_seconds (10 days) never fires and binlogs grow without
-# bound. The server logs "Binary log '...' is not purged because less than
-# 'slave_connections_needed_for_purge' slaves have processed it".
+# all on a standalone server. MariaDB up to 11.4.13 and 11.8.8 defaults it to 1,
+# which holds every binlog until a replica has consumed it; with no replica that
+# never happens, so binlog_expire_logs_seconds (10 days) never fires and binlogs
+# grow without bound. The server logs "Binary log '...' is not purged because
+# less than 'slave_connections_needed_for_purge' slaves have processed it".
+# Newer releases default to 0; keep it explicit.
 Exec=--transaction-isolation=READ-COMMITTED --log-bin=binlog --binlog-format=ROW --slave-connections-needed-for-purge=0
 Environment=MARIADB_AUTO_UPGRADE=1
 #Environment=MARIADB_DISABLE_UPGRADE_BACKUP=1
