@@ -60,6 +60,7 @@
     - ~/storage
     - ~/storage/nextcloud
     - ~/storage/nextcloud/bin
+    - ~/storage/nextcloud/backup
     - ~/storage/nextcloud/certs
     - ~/storage/nextcloud/config
     - ~/storage/nextcloud/custom_apps
@@ -80,6 +81,12 @@
     ansible.builtin.copy:
       src: nextcloud/bin/lifecycle.sh
       dest: ~/storage/nextcloud/bin/lifecycle.sh
+      mode: '0755'
+
+  - name: Copy the backup script
+    ansible.builtin.copy:
+      src: nextcloud/bin/backup.sh
+      dest: ~/storage/nextcloud/bin/backup.sh
       mode: '0755'
 
   - name: Copy envoy config
@@ -122,6 +129,13 @@
   - name: Start the Nextcloud cron timer
     ansible.builtin.systemd:
       name: nextcloud-cron.timer
+      scope: user
+      state: started
+      enabled: true
+
+  - name: Start the Nextcloud backup timer
+    ansible.builtin.systemd:
+      name: nextcloud-backup.timer
       scope: user
       state: started
       enabled: true

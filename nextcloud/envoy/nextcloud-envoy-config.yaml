@@ -40,7 +40,11 @@ static_resources:
               #     value: "max-age=15552000; includeSubDomains; preload"
                 route:
                   cluster: nextcloud_server
-                  timeout: 30s
+                  # Not an idle timeout -- this caps the whole request including
+                  # the body, so any WebDAV upload or download slower than the
+                  # limit gets a 504 regardless of progress. Disabled, which is
+                  # the usual choice for file sync.
+                  timeout: 0s
       transport_socket:
         name: envoy.transport_sockets.tls
         typed_config:
@@ -76,23 +80,31 @@ static_resources:
             virtual_hosts:
             - name: nextcloud_office_service
               domains: ["*"]
+              # These routes carry the websocket upgrade declared above. Envoy
+              # applies the route timeout to the entire upgraded connection, and
+              # the default is 15s, which would cap an editing session. Disable
+              # it on every route here.
               routes:
               - match:
                   prefix: "/browser"
                 route:
                   cluster: nextcloud_office
+                  timeout: 0s
               - match:
                   prefix: "/cool"
                 route:
                   cluster: nextcloud_office
+                  timeout: 0s
               - match:
                   prefix: "/hosting"
                 route:
                   cluster: nextcloud_office
+                  timeout: 0s
               - match:
                   prefix: "/lool"
                 route:
                   cluster: nextcloud_office
+                  timeout: 0s
       transport_socket:
         name: envoy.transport_sockets.tls
         typed_config:
@@ -105,7 +117,9 @@ static_resources:
                 filename: /etc/envoy-certificates/certificate.key
   clusters:
   - name: nextcloud_server
-    connect_timeout: 3600s
+    # TCP connect timeout, not a request timeout. At 3600s a down upstream left
+    # clients hanging for an hour instead of failing fast.
+    connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
     load_assignment:
@@ -118,7 +132,7 @@ static_resources:
                 address: nextcloud-server
                 port_value: 80
   - name: nextcloud_office
-    connect_timeout: 3600s
+    connect_timeout: 5s
     type: STRICT_DNS
     lb_policy: ROUND_ROBIN
     load_assignment:

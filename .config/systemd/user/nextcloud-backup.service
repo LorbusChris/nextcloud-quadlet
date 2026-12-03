@@ -1,0 +1,14 @@
+[Unit]
+Description=Nextcloud database backup
+After=nextcloud-db.service
+Wants=nextcloud-db.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/storage/nextcloud/bin/backup.sh
+# Type=oneshot disables the start timeout by default; the dump takes seconds,
+# so anything approaching this is a hang.
+TimeoutStartSec=1800
+
+# No [Install] section on purpose: nextcloud-backup.timer starts it nightly,
+# and podman-auto-update.service's Requires= pulls it in before each update.

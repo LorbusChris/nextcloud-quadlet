@@ -6,7 +6,9 @@ ContainerName=nextcloud-valkey
 Image=docker.io/valkey/valkey:latest
 AutoUpdate=registry
 Network=nextcloud.network
-PublishPort=6379:6379
+# No PublishPort: Valkey runs without requirepass and holds the PHP sessions,
+# so whoever reaches it has the sessions. Nextcloud reaches it as
+# 'nextcloud-valkey:6379' over the nextcloud podman network.
 Pod=nextcloud-database.pod
 
 [Service]

@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly Nextcloud database backup
+
+[Timer]
+# Ahead of a host-level file backup that picks up ~/storage/nextcloud/backup.
+OnCalendar=*-*-* 04:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target
