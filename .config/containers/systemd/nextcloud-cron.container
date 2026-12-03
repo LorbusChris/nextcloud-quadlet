@@ -20,3 +20,7 @@ Pod=nextcloud.pod
 
 [Service]
 Type=oneshot
+# Same Type=oneshot infinite-timeout default as nextcloud-init: a hung
+# cron.php would otherwise block the timer forever. Normal runs take
+# seconds; this only trips on a genuine hang.
+TimeoutStartSec=900

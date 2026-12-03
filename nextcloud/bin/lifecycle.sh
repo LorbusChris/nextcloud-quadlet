@@ -2,13 +2,31 @@
 set -xu
 
 nextcloud_init() {
-    sleep 60;
+    # Wait for the server container to come up -- and, after an image update,
+    # to finish the `occ upgrade` its entrypoint runs -- before touching
+    # anything.
+    #
+    # Bounded, for two reasons. An instance stuck in maintenance mode never
+    # reaches status 0, so an unbounded loop would spin forever. And each poll
+    # forks PHP and bootstraps all of Nextcloud, so keep the interval generous.
+    #
+    # 25m stays inside the unit's TimeoutStartSec=1800 so we exit with a
+    # useful message instead of being SIGKILLed anonymously.
+    local deadline=$(( SECONDS + 1500 ))
     while true; do
         nextcloud_status
         if [[ $rc == 0 ]]; then
             break
         fi
-        sleep 5
+        if (( SECONDS >= deadline )); then
+            echo "nextcloud not ready after 25m (last status: $rc); giving up." >&2
+            if [[ $rc == 1 ]]; then
+                echo "status 1 means maintenance mode is still on. If no upgrade" >&2
+                echo "is running, clear it with: occ maintenance:mode --off" >&2
+            fi
+            exit 1
+        fi
+        sleep 15
     done
 
     NC_IS_INSTALLED=$(php occ status | grep "installed: true" -c)

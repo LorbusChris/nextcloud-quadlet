@@ -23,3 +23,7 @@ Pod=nextcloud.pod
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# Type=oneshot disables the start timeout by default, so a stuck init loop
+# would run forever with no systemd intervention. Outer backstop; lifecycle.sh
+# has its own shorter deadline.
+TimeoutStartSec=1800
