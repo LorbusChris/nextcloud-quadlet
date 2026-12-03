@@ -1,0 +1,14 @@
+[Unit]
+Description=Nextcloud pre-upgrade backup
+After=nextcloud-db.service
+Wants=nextcloud-db.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/storage/nextcloud/bin/backup.sh
+# Type=oneshot disables the start timeout by default; the dump takes seconds,
+# so anything approaching this is a hang.
+TimeoutStartSec=1800
+
+# No [Install] section on purpose: this unit is pulled in by
+# podman-auto-update.service's Requires=, not enabled on its own.
