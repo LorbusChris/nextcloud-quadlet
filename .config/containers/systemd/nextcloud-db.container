@@ -19,7 +19,7 @@ Environment=MYSQL_DATABASE=nextcloud
 Environment=MYSQL_USER=nextcloud
 Secret=nextcloud-db-root-password,type=env,target=MYSQL_ROOT_PASSWORD
 Secret=nextcloud-db-password,type=env,target=MYSQL_PASSWORD
-Volume=%h/storage/nextcloud/db:/var/lib/mysql:Z
+Volume={{ nc_storage_dir }}/db:/var/lib/mysql:Z
 # No PublishPort: it would expose MariaDB on every host interface. Nextcloud
 # connects as 'nextcloud-db:3306' over the nextcloud podman network. For
 # host-local admin use `podman exec nextcloud-db mariadb ...`.

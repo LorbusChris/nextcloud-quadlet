@@ -9,14 +9,14 @@ Image=docker.io/nextcloud:apache
 AutoUpdate=registry
 Entrypoint=/lifecycle.sh
 Exec=init
-EnvironmentFile=%h/storage/nextcloud/nextcloud.env
+EnvironmentFile={{ nc_storage_dir }}/nextcloud.env
 Secret=nextcloud-db-password,type=env,target=NC_DB_PASSWORD
 Secret=nextcloud-admin-password,type=env,target=NC_ADMIN_PASSWORD
-Volume=%h/storage/nextcloud/html:/var/www/html:z
-Volume=%h/storage/nextcloud/custom_apps:/var/www/html/custom_apps:z
-Volume=%h/storage/nextcloud/config:/var/www/html/config:z
-Volume=%h/storage/nextcloud/data:/var/www/html/data:z
-Volume=%h/storage/nextcloud/bin/lifecycle.sh:/lifecycle.sh:z,ro
+Volume={{ nc_storage_dir }}/html:/var/www/html:z
+Volume={{ nc_storage_dir }}/custom_apps:/var/www/html/custom_apps:z
+Volume={{ nc_storage_dir }}/config:/var/www/html/config:z
+Volume={{ nc_storage_dir }}/data:/var/www/html/data:z
+Volume={{ nc_storage_dir }}/bin/lifecycle.sh:/lifecycle.sh:z,ro
 Network=nextcloud.network
 Pod=nextcloud.pod
 

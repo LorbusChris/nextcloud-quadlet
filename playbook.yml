@@ -6,6 +6,15 @@
   - name: Populate service facts
     ansible.builtin.service_facts:
 
+  - name: Resolve the storage directory
+    ansible.builtin.set_fact:
+      nc_storage_dir: "{{ nc_storage_dir | default(ansible_facts['env']['HOME'] ~ '/storage/nextcloud') }}"
+
+  - name: Check that the storage directory is an absolute path
+    ansible.builtin.assert:
+      that: nc_storage_dir is abs
+      fail_msg: "nc_storage_dir must be an absolute path, got '{{ nc_storage_dir }}'"
+
   - name: Open ports in firewalld
     become: true
     become_user: root
@@ -57,54 +66,67 @@
     - ~/.config/containers/systemd
     - ~/.config/systemd
     - ~/.config/systemd/user
-    - ~/storage
-    - ~/storage/nextcloud
-    - ~/storage/nextcloud/bin
-    - ~/storage/nextcloud/backup
-    - ~/storage/nextcloud/certs
-    - ~/storage/nextcloud/config
-    - ~/storage/nextcloud/custom_apps
-    - ~/storage/nextcloud/data
-    - ~/storage/nextcloud/db
-    - ~/storage/nextcloud/envoy
-    - ~/storage/nextcloud/html
-    - ~/storage/nextcloud/log
-    - ~/storage/nextcloud/redis
+    - "{{ nc_storage_dir }}"
+    - "{{ nc_storage_dir }}/bin"
+    - "{{ nc_storage_dir }}/backup"
+    - "{{ nc_storage_dir }}/certs"
+    - "{{ nc_storage_dir }}/config"
+    - "{{ nc_storage_dir }}/custom_apps"
+    - "{{ nc_storage_dir }}/data"
+    - "{{ nc_storage_dir }}/db"
+    - "{{ nc_storage_dir }}/envoy"
+    - "{{ nc_storage_dir }}/html"
+    - "{{ nc_storage_dir }}/log"
+    - "{{ nc_storage_dir }}/redis"
 
-  - name: Copy the systemd and Quadlet files
-    ansible.builtin.copy:
-      src: .config
-      dest: ~/
+  - name: Create the directories for the systemd and Quadlet files
+    ansible.builtin.file:
+      path: "~/.config/{{ item.path }}"
+      state: directory
+      mode: '0755'
+    loop: "{{ lookup('community.general.filetree', playbook_dir ~ '/.config/', wantlist=True) }}"
+    loop_control:
+      label: "{{ item.path }}"
+    when: item.state == 'directory'
+
+  - name: Install the systemd and Quadlet files
+    ansible.builtin.template:
+      src: "{{ item.src }}"
+      dest: "~/.config/{{ item.path }}"
       mode: '0644'
+    loop: "{{ lookup('community.general.filetree', playbook_dir ~ '/.config/', wantlist=True) }}"
+    loop_control:
+      label: "{{ item.path }}"
+    when: item.state == 'file'
 
   - name: Copy files required for Nextcloud deployment
     ansible.builtin.copy:
       src: nextcloud/bin/lifecycle.sh
-      dest: ~/storage/nextcloud/bin/lifecycle.sh
+      dest: "{{ nc_storage_dir }}/bin/lifecycle.sh"
       mode: '0755'
 
   - name: Copy the backup script
     ansible.builtin.copy:
       src: nextcloud/bin/backup.sh
-      dest: ~/storage/nextcloud/bin/backup.sh
+      dest: "{{ nc_storage_dir }}/bin/backup.sh"
       mode: '0755'
 
   - name: Copy envoy config
     ansible.builtin.copy:
       src: nextcloud/envoy/nextcloud-envoy-config.yaml
-      dest: ~/storage/nextcloud/envoy/nextcloud-envoy-config.yaml
+      dest: "{{ nc_storage_dir }}/envoy/nextcloud-envoy-config.yaml"
       mode: '0644'
 
   - name: Touch redis-session.ini
     ansible.builtin.file:
-      path: ~/storage/nextcloud/redis/redis-session.ini
+      path: "{{ nc_storage_dir }}/redis/redis-session.ini"
       state: touch
       mode: '0644'
 
   - name: Create EnvironmentFile
     ansible.builtin.template:
       src: nextcloud.env.j2
-      dest: ~/storage/nextcloud/nextcloud.env
+      dest: "{{ nc_storage_dir }}/nextcloud.env"
       mode: '0644'
 
   - name: Run daemon reload to make Quadlet create the service files
