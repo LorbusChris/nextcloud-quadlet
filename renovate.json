@@ -1,0 +1,15 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "MariaDB majors wait until Nextcloud's system requirements list them (nextcloud/docker#2447); create them from the Dependency Dashboard then",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/mariadb"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}
