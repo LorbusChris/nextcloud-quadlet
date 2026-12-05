@@ -21,6 +21,10 @@
 
 set -euo pipefail
 
+# The dump holds password hashes and app tokens, config.php the instance
+# secrets and the database password: keep everything this writes private.
+umask 077
+
 BACKUP_DIR="${BACKUP_DIR:-$HOME/storage/nextcloud/backup}"
 NC_DIR="${NC_DIR:-$HOME/storage/nextcloud}"
 DB_CONTAINER="${DB_CONTAINER:-nextcloud-db}"
@@ -50,12 +54,12 @@ podman exec "$DB_CONTAINER" sh -c \
     | gzip > "$dest/nextcloud-db.sql.gz"
 
 echo "==> copying config.php"
-cp -a "$NC_DIR/config/config.php" "$dest/config.php"
+install -m 0600 "$NC_DIR/config/config.php" "$dest/config.php"
 
 # Records which Nextcloud release this dump belongs to, so a restore knows which
 # image tag to roll back to.
 if [[ -f "$NC_DIR/html/version.php" ]]; then
-    cp -a "$NC_DIR/html/version.php" "$dest/version.php"
+    install -m 0600 "$NC_DIR/html/version.php" "$dest/version.php"
 fi
 
 trap - ERR
