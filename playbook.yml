@@ -71,12 +71,18 @@
     - "{{ nc_storage_dir }}/certs"
     - "{{ nc_storage_dir }}/config"
     - "{{ nc_storage_dir }}/custom_apps"
-    - "{{ nc_storage_dir }}/data"
     - "{{ nc_storage_dir }}/db"
     - "{{ nc_storage_dir }}/envoy"
     - "{{ nc_storage_dir }}/html"
     - "{{ nc_storage_dir }}/log"
     - "{{ nc_storage_dir }}/redis"
+
+  # Nextcloud sets 0770 at install, and its users' files live here.
+  - name: Create the data directory, readable only by the user
+    ansible.builtin.file:
+      path: "{{ nc_storage_dir }}/data"
+      state: directory
+      mode: '0770'
 
   - name: Create the backup directory, readable only by the user
     ansible.builtin.file:
