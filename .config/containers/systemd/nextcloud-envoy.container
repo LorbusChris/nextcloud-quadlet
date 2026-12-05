@@ -10,6 +10,7 @@ AutoUpdate=registry
 Environment=ENVOY_UID=0
 Volume={{ nc_storage_dir }}/certs:/etc/envoy-certificates:z,ro
 Volume={{ nc_storage_dir }}/envoy/nextcloud-envoy-config.yaml:/etc/envoy/envoy.yaml:z,ro
+Volume={{ nc_storage_dir }}/envoy/nextcloud-envoy-sds.yaml:/etc/envoy/sds.yaml:z,ro
 PublishPort=8000:8000
 PublishPort=9000:9000
 Network=nextcloud.network

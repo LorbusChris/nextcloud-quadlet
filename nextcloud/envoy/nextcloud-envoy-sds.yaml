@@ -1,0 +1,13 @@
+# The TLS certificate for Envoy. Envoy loads it through SDS and reloads it
+# whenever a file is moved into /etc/envoy-certificates; writing over the
+# files in place is not noticed.
+resources:
+- "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+  name: server_certificate
+  tls_certificate:
+    certificate_chain:
+      filename: /etc/envoy-certificates/certificate.pem
+    private_key:
+      filename: /etc/envoy-certificates/certificate.key
+    watched_directory:
+      path: /etc/envoy-certificates

@@ -38,6 +38,22 @@ renders with this path.
 Note: The Ansible Playbook expects the TLS certs for use with Nextcloud's Envoy proxy to already
 be present at `<nc_storage_dir>/certs/certificate.{key,pem}` on the target machine.
 
+Envoy reloads the certificate when a file is moved into `certs/`, not when
+the files are written over in place. To replace them, write the new files
+next to the old ones and move them into place, the certificate first; keep
+the key readable only by the user:
+
+```bash
+install -m 0644 new.pem <nc_storage_dir>/certs/.certificate.pem
+mv -f <nc_storage_dir>/certs/.certificate.pem <nc_storage_dir>/certs/certificate.pem
+install -m 0600 new.key <nc_storage_dir>/certs/.certificate.key
+mv -f <nc_storage_dir>/certs/.certificate.key <nc_storage_dir>/certs/certificate.key
+```
+
+In between, Envoy logs one "Failed to reload certificates" warning: the new
+certificate doesn't match the old key yet. It loads both once the key is in
+place.
+
 Run the playbook with `ansible-playbook playbook.yml`.
 
 Go to `cloud.example.com:8000`.

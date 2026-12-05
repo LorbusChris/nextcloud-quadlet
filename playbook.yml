@@ -122,11 +122,14 @@
       dest: "{{ nc_storage_dir }}/bin/backup.sh"
       mode: '0755'
 
-  - name: Copy envoy config
+  - name: Copy the envoy config and its certificate (SDS) config
     ansible.builtin.copy:
-      src: nextcloud/envoy/nextcloud-envoy-config.yaml
-      dest: "{{ nc_storage_dir }}/envoy/nextcloud-envoy-config.yaml"
+      src: "nextcloud/envoy/{{ item }}"
+      dest: "{{ nc_storage_dir }}/envoy/{{ item }}"
       mode: '0644'
+    loop:
+    - nextcloud-envoy-config.yaml
+    - nextcloud-envoy-sds.yaml
 
   - name: Touch redis-session.ini
     ansible.builtin.file:
