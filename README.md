@@ -71,19 +71,57 @@ the server container is starting on a new image.
 ## Backups
 
 `nextcloud-backup.service` (`bin/backup.sh`) dumps the database with
-`mariadb-dump --single-transaction`, copies `config.php` and `version.php`, and
-writes both to `<nc_storage_dir>/backup/<timestamp>/`. It keeps the newest
-10 (`KEEP`). It runs nightly at 04:30 (`nextcloud-backup.timer`) and before
-every automatic update.
+`mariadb-dump --single-transaction`, copies `config.php` and `version.php`,
+archives `custom_apps/`, and writes all of it to
+`<nc_storage_dir>/backup/<timestamp>/`, readable only by the user. It keeps the
+newest 10 (`KEEP`). It runs nightly at 04:30 (`nextcloud-backup.timer`) and
+before every automatic update. The `custom_apps/` archive is the largest part,
+about 250 MB with the apps `lifecycle.sh init` installs.
 
 Back up `nc_storage_dir` off the host, `backup/` included. Back up the
 podman secrets too (`~/.local/share/containers/storage/secrets`): they hold the
 database passwords, and a fresh deployment would generate new ones that the
 existing database rejects.
 
-To restore a dump into the running database:
+To restore a backup, stop Nextcloud and restore the dump into an empty
+database. The dump drops and recreates only the tables it contains: restored
+into the database of a newer release, the tables that release added stay
+behind, and the next `occ upgrade` fails on them.
 
 ```bash
+systemctl --user stop nextcloud-cron.timer nextcloud-pod.service
+podman exec nextcloud-db sh -c 'exec mariadb --user=root --password="$MYSQL_ROOT_PASSWORD" \
+  -e "DROP DATABASE nextcloud; CREATE DATABASE nextcloud"'
 gunzip -c <nc_storage_dir>/backup/<timestamp>/nextcloud-db.sql.gz \
   | podman exec -i nextcloud-db sh -c 'exec mariadb --user=root --password="$MYSQL_ROOT_PASSWORD" nextcloud'
+cp <nc_storage_dir>/backup/<timestamp>/config.php <nc_storage_dir>/config/config.php
+systemctl --user start nextcloud-pod.service nextcloud-cron.timer
+podman exec -u www-data nextcloud-server php occ upgrade
+podman exec -u www-data nextcloud-server php occ maintenance:update:htaccess
+podman exec -u www-data nextcloud-server php occ maintenance:data-fingerprint
 ```
+
+`occ upgrade` brings a backup from an older release up to the running one,
+and does nothing on the same release. `maintenance:data-fingerprint` tells the
+desktop and mobile clients that the server's state went back, so they don't
+treat their newer local files as deleted on the server.
+
+To go back to the release the backup came from instead (the backup's
+`version.php` names it), do this before starting the pod:
+
+```bash
+# set Image= in nextcloud-server.container, nextcloud-init.container and
+# nextcloud-cron.container to that release, e.g. docker.io/nextcloud:34-apache
+systemctl --user daemon-reload
+rm <nc_storage_dir>/html/version.php
+rm -rf <nc_storage_dir>/custom_apps
+tar -C <nc_storage_dir> -xzf <nc_storage_dir>/backup/<timestamp>/custom_apps.tar.gz
+```
+
+The server's entrypoint refuses to start an image older than the code in
+`html/`; without `version.php` it replaces that code with the image's. That
+code's `.htaccess` lacks the rules for short URLs such as `/login`;
+`occ maintenance:update:htaccess` in the block above adds them. The newer
+release also updated the apps in `custom_apps/`, to versions the older one
+disables as incompatible. The archive brings back the versions that match the
+database.

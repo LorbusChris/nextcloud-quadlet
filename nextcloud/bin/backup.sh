@@ -13,13 +13,19 @@
 # backup blocks the unattended upgrade rather than letting it proceed blind.
 #
 # Scope is deliberately narrow: database + config.php + the version file that
-# says which release they belong to. Not data/, and not html/ or
-# custom_apps/, which are reconstructible from the image.
+# says which release they belong to + custom_apps/. The apps in custom_apps/
+# come from the app store, not the image, and an upgrade updates them: going
+# back to an older release needs the versions that match the database. Not
+# data/, and not html/, which the image restores.
 #
 # This is upgrade insurance, living on the same host and storage as the data
 # it protects. It is NOT disaster recovery.
 
 set -euo pipefail
+
+# The dump holds password hashes and app tokens, config.php the instance
+# secrets and the database password: keep everything this writes private.
+umask 077
 
 BACKUP_DIR="${BACKUP_DIR:-$HOME/storage/nextcloud/backup}"
 NC_DIR="${NC_DIR:-$HOME/storage/nextcloud}"
@@ -50,13 +56,16 @@ podman exec "$DB_CONTAINER" sh -c \
     | gzip > "$dest/nextcloud-db.sql.gz"
 
 echo "==> copying config.php"
-cp -a "$NC_DIR/config/config.php" "$dest/config.php"
+install -m 0600 "$NC_DIR/config/config.php" "$dest/config.php"
 
 # Records which Nextcloud release this dump belongs to, so a restore knows which
 # image tag to roll back to.
 if [[ -f "$NC_DIR/html/version.php" ]]; then
-    cp -a "$NC_DIR/html/version.php" "$dest/version.php"
+    install -m 0600 "$NC_DIR/html/version.php" "$dest/version.php"
 fi
+
+echo "==> archiving custom_apps"
+tar -C "$NC_DIR" -czf "$dest/custom_apps.tar.gz" custom_apps
 
 trap - ERR
 
