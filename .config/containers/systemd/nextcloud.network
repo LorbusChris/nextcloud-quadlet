@@ -5,4 +5,9 @@ Description=Nextcloud Podman network
 NetworkName=nextcloud
 Subnet=192.168.27.0/24
 Gateway=192.168.27.1
+# Hand out addresses dynamically only from the upper half. nextcloud-server has
+# the fixed address 192.168.27.10, which Collabora's settings name; without a
+# range, a container started before it could be given that address, and the
+# server would then fail to start.
+IPRange=192.168.27.128/25
 Label=app=nextcloud

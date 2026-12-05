@@ -67,6 +67,18 @@ Two pods on the `nextcloud` podman network:
 - `nextcloud-database`: MariaDB and Valkey. Neither publishes a port on the
   host; Nextcloud reaches them by name over the podman network.
 
+The Nextcloud server has the fixed address `192.168.27.10`, which Collabora's
+settings name. The network hands out other addresses only from
+`192.168.27.128/25`, so no other container can take it. A network created
+before that range was added keeps its old settings; recreate it once, with
+both pods stopped:
+
+```bash
+systemctl --user stop nextcloud-cron.timer nextcloud-pod.service nextcloud-database-pod.service
+podman network rm nextcloud
+systemctl --user start nextcloud-database-pod.service nextcloud-pod.service nextcloud-cron.timer
+```
+
 `nextcloud-cron.timer` runs Nextcloud's background jobs every 5 minutes.
 
 ## Updates
