@@ -13,8 +13,10 @@
 # backup blocks the unattended upgrade rather than letting it proceed blind.
 #
 # Scope is deliberately narrow: database + config.php + the version file that
-# says which release they belong to. Not data/, and not html/ or
-# custom_apps/, which are reconstructible from the image.
+# says which release they belong to + custom_apps/. The apps in custom_apps/
+# come from the app store, not the image, and an upgrade updates them: going
+# back to an older release needs the versions that match the database. Not
+# data/, and not html/, which the image restores.
 #
 # This is upgrade insurance, living on the same host and storage as the data
 # it protects. It is NOT disaster recovery.
@@ -61,6 +63,9 @@ install -m 0600 "$NC_DIR/config/config.php" "$dest/config.php"
 if [[ -f "$NC_DIR/html/version.php" ]]; then
     install -m 0600 "$NC_DIR/html/version.php" "$dest/version.php"
 fi
+
+echo "==> archiving custom_apps"
+tar -C "$NC_DIR" -czf "$dest/custom_apps.tar.gz" custom_apps
 
 trap - ERR
 

@@ -71,10 +71,12 @@ the server container is starting on a new image.
 ## Backups
 
 `nextcloud-backup.service` (`bin/backup.sh`) dumps the database with
-`mariadb-dump --single-transaction`, copies `config.php` and `version.php`, and
-writes both to `<nc_storage_dir>/backup/<timestamp>/`. It keeps the newest
-10 (`KEEP`). It runs nightly at 04:30 (`nextcloud-backup.timer`) and before
-every automatic update.
+`mariadb-dump --single-transaction`, copies `config.php` and `version.php`,
+archives `custom_apps/`, and writes all of it to
+`<nc_storage_dir>/backup/<timestamp>/`, readable only by the user. It keeps the
+newest 10 (`KEEP`). It runs nightly at 04:30 (`nextcloud-backup.timer`) and
+before every automatic update. The `custom_apps/` archive is the largest part,
+about 250 MB with the apps `lifecycle.sh init` installs.
 
 Back up `nc_storage_dir` off the host, `backup/` included. Back up the
 podman secrets too (`~/.local/share/containers/storage/secrets`): they hold the
