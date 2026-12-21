@@ -25,7 +25,17 @@ Volume={{ nc_storage_dir }}/db:/var/lib/mysql:Z
 # host-local admin use `podman exec nextcloud-db mariadb ...`.
 Network=nextcloud.network
 Pod=nextcloud-database.pod
+# The unit counts as started only once MariaDB accepts connections, so units
+# ordered after it (the backup, which podman-auto-update requires) don't run
+# against a database that is still starting. healthcheck.sh ships with the
+# image and logs in as the healthcheck user that MARIADB_AUTO_UPGRADE creates
+# in existing databases too.
+HealthCmd=healthcheck.sh --connect --innodb_initialized
+HealthInterval=10s
+HealthStartPeriod=30s
+Notify=healthy
 
 [Service]
 Restart=always
+# Also covers a long MARIADB_AUTO_UPGRADE run before the first healthy check.
 TimeoutStartSec=900
