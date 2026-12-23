@@ -25,10 +25,16 @@ all:
     nc_default_phone_region: "DE"
     nc_default_locale: "de_DE"
     nc_default_timezone: "Europe/Berlin"
+    #nc_loglevel: 2
     #nc_storage_dir: "/var/mnt/storage/nextcloud"
     ansible_become_password: "MYSUDOPW"
 
 ```
+
+Most of these settings are applied once, when Nextcloud is installed.
+`nc_loglevel` (0 debug, 1 info, 2 warning, 3 error, 4 fatal; default 2) is
+applied every time the pod starts, so a level raised by hand for debugging
+goes back on the next start.
 
 All data and configuration live under `nc_storage_dir`, which defaults to
 `~/storage/nextcloud`. It must be an absolute path the user can write to; the

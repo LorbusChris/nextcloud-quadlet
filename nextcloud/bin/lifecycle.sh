@@ -31,6 +31,7 @@ nextcloud_init() {
 
     NC_IS_INSTALLED=$(php occ status | grep "installed: true" -c)
     if [[ $NC_IS_INSTALLED != 0 ]]; then
+        nextcloud_enforce_settings
         echo "nextcloud already installed, skipping init."
         exit 0
     fi
@@ -78,6 +79,7 @@ nextcloud_init() {
     php occ config:system:set memcache.local --value="\OC\Memcache\APCu"
     php occ config:system:set memcache.distributed --value="\OC\Memcache\Redis"
     php occ config:system:set memcache.locking --value="\OC\Memcache\Redis"
+    nextcloud_enforce_settings
 
     php occ app:install serverinfo
     php occ app:enable serverinfo
@@ -172,6 +174,13 @@ nextcloud_init() {
     php occ app:update --all
 
     echo "nextcloud init done"
+}
+
+# Settings applied on every start, not only at installation. A value changed
+# by hand, such as a log level raised for debugging, goes back on the next
+# start.
+nextcloud_enforce_settings() {
+    php occ config:system:set loglevel --value="${NC_LOGLEVEL:-2}" --type=integer
 }
 
 nextcloud_upgrade() {
